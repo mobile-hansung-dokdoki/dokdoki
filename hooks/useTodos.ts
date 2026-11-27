@@ -34,7 +34,11 @@ export function useTodos() {
   const syncTask = useRef<Promise<void> | null>(null);
 
   const commit = (change: (previous: TodoState) => TodoState) => {
-    const next = decodeTodoState(change(saved.data));
+    // latestState.current를 기준으로 계산해야, 같은 틱 안에서 commit이 연달아 여러 번
+    // 호출돼도(예: 여러 할 일을 한 번에 저장) 서로의 결과를 반영해서 쌓인다.
+    // saved.data는 다음 렌더링 전까지 갱신되지 않아서, 그걸 기준으로 하면 나중 호출이
+    // 앞선 호출의 결과를 덮어써 버린다.
+    const next = decodeTodoState(change(latestState.current));
     localRevision.current += 1;
     localDirty.current = true;
     latestState.current = next;

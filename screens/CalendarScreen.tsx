@@ -108,8 +108,10 @@ export default function CalendarScreen() {
   }
 
   // 날짜별 할 일 계산 (실제 todos 사용)
+  // 날짜 없는 할 일은 홈 화면의 '오늘의 할 일'과 똑같이 '오늘'에 속하는 것으로 본다.
+  // 그렇지 않으면 날짜를 안 적은 할 일이 캘린더 어느 날짜에도 안 보이게 된다.
   const getTodosForDate = (dateStr: string): Todo[] =>
-    todos.filter(t => t.date === dateStr);
+    todos.filter(t => (t.date ? t.date === dateStr : dateStr === today));
 
   const selectedTodos = getTodosForDate(selectedDate);
 
@@ -230,9 +232,16 @@ export default function CalendarScreen() {
                         )}
                       </View>
                     </TouchableOpacity>
-                    <Text style={[styles.todoTitle, item.done && styles.todoTitleDone]} numberOfLines={1}>
-                      {item.title}
-                    </Text>
+                    <View style={styles.todoTextWrap}>
+                      <Text style={[styles.todoTitle, item.done && styles.todoTitleDone]} numberOfLines={1}>
+                        {item.title}
+                      </Text>
+                      {!!item.memo && (
+                        <Text style={styles.todoMemo} numberOfLines={1}>
+                          {item.memo.replace(/\n/g, ' · ')}
+                        </Text>
+                      )}
+                    </View>
                     <View style={[styles.catDot, { backgroundColor: catColor.color }]} />
                   </TouchableOpacity>
                 );
@@ -350,7 +359,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkCircleDone: { backgroundColor: Colors.green, borderColor: Colors.green },
-  todoTitle: { flex: 1, fontSize: 14, color: Colors.textPrimary },
+  todoTextWrap: { flex: 1, gap: 2 },
+  todoTitle: { fontSize: 14, color: Colors.textPrimary },
   todoTitleDone: { textDecorationLine: 'line-through', color: Colors.textTertiary },
+  todoMemo: { fontSize: 12, color: Colors.textTertiary },
   catDot: { width: 8, height: 8, borderRadius: 4 },
 });

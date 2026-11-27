@@ -5,11 +5,14 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
-  Modal,
+  Alert,
+  Linking,
+  ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import * as ImagePicker from 'expo-image-picker';
 import { Colors } from '../theme/colors';
 import { Spacing } from '../theme/spacing';
 import PrimaryButton from '../components/PrimaryButton';
@@ -19,7 +22,67 @@ type OcrIntroNavProp = NativeStackNavigationProp<RootStackParamList>;
 
 export default function OcrIntroScreen() {
   const navigation = useNavigation<OcrIntroNavProp>();
-  const [permissionDialogVisible, setPermissionDialogVisible] = useState(false);
+  const [opening, setOpening] = useState(false);
+
+  const openSettingsOrManualEntry = () => {
+    Alert.alert(
+      '카메라 권한이 필요해요',
+      '종이 메모를 촬영해 할 일로 인식하려면 카메라 접근 권한이 필요합니다.',
+      [
+        { text: '직접 입력', onPress: () => navigation.navigate('TodoForm', {}) },
+        { text: '설정 열기', onPress: () => Linking.openSettings() },
+      ],
+    );
+  };
+
+  const handleScan = async () => {
+    if (opening) return;
+    setOpening(true);
+    try {
+      const { status, canAskAgain } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        if (canAskAgain) {
+          Alert.alert(
+            'AI 메모 스캔',
+            '종이 메모를 촬영해 글자를 인식하려면 카메라 권한이 필요해요.',
+            [
+              { text: '나중에', style: 'cancel' },
+              {
+                text: '허용',
+                onPress: async () => {
+                  const retry = await ImagePicker.requestCameraPermissionsAsync();
+                  if (retry.status === 'granted') {
+                    await launchCameraAndNavigate();
+                  } else {
+                    openSettingsOrManualEntry();
+                  }
+                },
+              },
+            ],
+          );
+        } else {
+          openSettingsOrManualEntry();
+        }
+        return;
+      }
+      await launchCameraAndNavigate();
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  const launchCameraAndNavigate = async () => {
+    try {
+      const photo = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        quality: 0.7,
+      });
+      if (photo.canceled || !photo.assets[0]) return;
+      navigation.navigate('OcrResult', { photoUri: photo.assets[0].uri });
+    } catch {
+      Alert.alert('인식 실패', '사진 촬영에 실패했습니다. 다시 시도해 주세요.');
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -74,43 +137,14 @@ export default function OcrIntroScreen() {
           </View>
         </View>
 
-        <PrimaryButton
-          label="예시 결과 살펴보기"
-          onPress={() => setPermissionDialogVisible(true)}
-        />
-      </View>
-
-      {/* 권한 다이얼로그 */}
-      <Modal visible={permissionDialogVisible} transparent animationType="fade">
-        <View style={styles.dimOverlay}>
-          <View style={styles.dialog}>
-            <Ionicons name="camera-outline" size={28} color={Colors.primary} />
-            <Text style={styles.dialogTitle}>OCR 예시 화면을 열까요?</Text>
-            <Text style={styles.dialogDesc}>
-              실제 촬영·글자 인식은 아직 연결되지 않았어요.{'\n'}예시 결과를 편집하고 저장할 수 있어요.
-            </Text>
-            <View style={styles.btnRow}>
-              <TouchableOpacity
-                style={styles.cancelBtn}
-                onPress={() => setPermissionDialogVisible(false)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.cancelBtnText}>나중에</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.primaryBtn}
-                onPress={() => {
-                  setPermissionDialogVisible(false);
-                  navigation.navigate('OcrResult');
-                }}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.primaryBtnText}>예시 보기</Text>
-              </TouchableOpacity>
-            </View>
+        {opening ? (
+          <View style={styles.loadingWrap}>
+            <ActivityIndicator color={Colors.primary} />
           </View>
-        </View>
-      </Modal>
+        ) : (
+          <PrimaryButton label="카메라 열기" onPress={handleScan} />
+        )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -187,41 +221,5 @@ const styles = StyleSheet.create({
   privacyTextWrap: { flex: 1, gap: 4 },
   privacyTitle: { fontSize: 14, fontWeight: '600', color: Colors.textPrimary },
   privacySub: { fontSize: 13, color: Colors.textSecondary },
-  // 다이얼로그
-  dimOverlay: {
-    flex: 1,
-    backgroundColor: Colors.overlay,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 32,
-  },
-  dialog: {
-    backgroundColor: Colors.surface,
-    borderRadius: Spacing.cardRadius,
-    padding: 24,
-    width: '100%',
-    alignItems: 'center',
-    gap: 8,
-  },
-  dialogTitle: { fontSize: 17, fontWeight: '600', color: Colors.textPrimary, textAlign: 'center' },
-  dialogDesc: { fontSize: 14, color: Colors.textSecondary, textAlign: 'center', lineHeight: 20 },
-  btnRow: { flexDirection: 'row', gap: 12, marginTop: 8, width: '100%' },
-  cancelBtn: {
-    flex: 1,
-    height: 48,
-    borderRadius: Spacing.buttonRadius,
-    backgroundColor: Colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancelBtnText: { fontSize: 15, fontWeight: '600', color: Colors.textSecondary },
-  primaryBtn: {
-    flex: 1,
-    height: 48,
-    borderRadius: Spacing.buttonRadius,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryBtnText: { fontSize: 15, fontWeight: '600', color: '#FFFFFF' },
+  loadingWrap: { height: 52, alignItems: 'center', justifyContent: 'center' },
 });
