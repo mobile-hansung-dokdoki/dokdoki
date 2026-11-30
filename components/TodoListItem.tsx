@@ -42,6 +42,11 @@ export default function TodoListItem({ todo, onToggle, onEdit, onDelete, getTodo
         <Text style={[styles.title, todo.done && styles.titleDone]} numberOfLines={1}>
           {todo.title}
         </Text>
+        {!!todo.memo && (
+          <Text style={styles.memo} numberOfLines={1}>
+            {todo.memo.replace(/\n/g, ' · ')}
+          </Text>
+        )}
         <View style={styles.meta}>
           <View style={[styles.dot, { backgroundColor: catColor }]} />
           <Text style={styles.metaText}>
@@ -94,6 +99,10 @@ const styles = StyleSheet.create({
   },
   titleDone: {
     textDecorationLine: 'line-through',
+    color: Colors.textTertiary,
+  },
+  memo: {
+    fontSize: 12.5,
     color: Colors.textTertiary,
   },
   meta: {

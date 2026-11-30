@@ -1,0 +1,56 @@
+diff -ruN a/node_modules/@infinitered/react-native-mlkit-text-recognition/ios/RNMLKitTextRecognition.podspec b/node_modules/@infinitered/react-native-mlkit-text-recognition/ios/RNMLKitTextRecognition.podspec
+--- a/node_modules/@infinitered/react-native-mlkit-text-recognition/ios/RNMLKitTextRecognition.podspec
++++ b/node_modules/@infinitered/react-native-mlkit-text-recognition/ios/RNMLKitTextRecognition.podspec
+@@ -17,7 +17,7 @@
+ 
+   s.dependency 'ExpoModulesCore'
+   s.dependency 'RNMLKitCore'
+-  s.dependency 'GoogleMLKit/TextRecognition'
++  s.dependency 'GoogleMLKit/TextRecognitionKorean'
+ 
+   # Swift/Objective-C compatibility
+   s.pod_target_xcconfig = {
+diff -ruN a/node_modules/@infinitered/react-native-mlkit-text-recognition/ios/RNMLKitTextRecognitionModule.swift b/node_modules/@infinitered/react-native-mlkit-text-recognition/ios/RNMLKitTextRecognitionModule.swift
+--- a/node_modules/@infinitered/react-native-mlkit-text-recognition/ios/RNMLKitTextRecognitionModule.swift
++++ b/node_modules/@infinitered/react-native-mlkit-text-recognition/ios/RNMLKitTextRecognitionModule.swift
+@@ -1,6 +1,6 @@
+ import ExpoModulesCore
+ import MLKitCommon
+-import MLKitTextRecognition
++import MLKitTextRecognitionKorean
+ import RNMLKitCore
+ 
+ public class RNMLKitTextRecognitionModule: Module {
+@@ -13,7 +13,7 @@
+       let logger = Logger(logHandlers: [createOSLogHandler(category: Logger.EXPO_LOG_CATEGORY)])
+       logger.info("RNMLKit", "recognize text: Recognizing text from image: \(imagePath) ")
+       
+-      let options = TextRecognizerOptions()
++      let options = KoreanTextRecognizerOptions()
+       let textRecognizer = TextRecognizer.textRecognizer(options:options)
+       
+       let image = try RNMLKitImage(imagePath: imagePath)
+diff -ruN a/node_modules/@infinitered/react-native-mlkit-text-recognition/ios/RNMLKitTextRecord.swift b/node_modules/@infinitered/react-native-mlkit-text-recognition/ios/RNMLKitTextRecord.swift
+--- a/node_modules/@infinitered/react-native-mlkit-text-recognition/ios/RNMLKitTextRecord.swift
++++ b/node_modules/@infinitered/react-native-mlkit-text-recognition/ios/RNMLKitTextRecord.swift
+@@ -1,5 +1,6 @@
+ import ExpoModulesCore
+ import MLKitCommon
+-import MLKitTextRecognition
++import MLKitTextRecognitionCommon
++import MLKitTextRecognitionKorean
+ 
+ struct RectRecord: Record {
+@@ -70,10 +70,12 @@
+     )
+ }
+ 
+-func mapTextToRecord(_ text: Text) -> TextRecord {
++// `Text` is qualified because both MLKitTextRecognitionCommon and the Korean recognizer module
++// expose it through separate Clang module paths, which Swift's type checker treats as ambiguous.
++func mapTextToRecord(_ text: MLKitTextRecognitionCommon.Text) -> TextRecord {
+     return TextRecord(
+         text: text.text,
+         blocks: text.blocks.map(mapTextBlockToRecord)
+     )
+ }

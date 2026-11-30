@@ -37,7 +37,7 @@ export type RootStackParamList = {
   CategoryList: undefined;
   CategoryDetail: { category: Category };
   OcrIntro: undefined;
-  OcrResult: undefined;
+  OcrResult: { photoUri: string };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();

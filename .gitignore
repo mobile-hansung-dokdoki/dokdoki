@@ -48,3 +48,7 @@ build/
 .dart_tool/
 Pods/
 DerivedData/
+
+# MP4 submission build artifacts (not part of source)
+dokdoki_mp4_submission.zip
+dokdoki_mp4_submission/

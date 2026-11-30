@@ -65,7 +65,9 @@ export default function HomeScreen() {
     mon.setDate(now.getDate() - diff);
     const weekStart = toDateString(mon);
 
-    const weekTodos = todos.filter(t => t.date && t.date >= weekStart && t.date <= today);
+    // 날짜 없는 할 일은 다른 곳(홈의 '오늘의 할 일' 등)과 똑같이 '오늘'로 취급해서 포함시킨다.
+    // 그래야 날짜를 안 적은 할 일이 이번 주 통계에서 통째로 빠지는 일이 없다.
+    const weekTodos = todos.filter(t => !t.date || (t.date >= weekStart && t.date <= today));
     const wDone = weekTodos.filter(t => t.done).length;
     const wTotal = weekTodos.length;
     const rate = wTotal > 0 ? Math.round(wDone / wTotal * 100) : 0;
@@ -82,8 +84,10 @@ export default function HomeScreen() {
 
     return {
       achievementRate: rate,
-      completedCount: todos.filter(t => t.done).length,
-      totalCount: todos.length,
+      // 링 옆 "완료 건수/전체 건수"는 링이 쓰는 것과 같은 "이번 주" 집합을 써야 숫자가 어긋나지 않음.
+      // (전체 할 일 개수를 쓰면, 날짜 없는/다음 주 이후 할 일 때문에 0%인데 3/5건처럼 보이는 모순이 생김)
+      completedCount: wDone,
+      totalCount: wTotal,
       streak: s,
       weekDone: wDone,
       weekTotal: wTotal,
